@@ -100,17 +100,29 @@ class _CoinShopScreenState extends State<CoinShopScreen> {
 
     final l10n = AppLocalizations.of(context);
 
+    // A purchase that went through is celebrated, with what it brought;
+    // the rest is told quietly.
+    if (result.success) {
+      SfxService.instance.playReward();
+      showCelebration(
+        context,
+        illustration: result.grantedStreakFreezes > 0
+            ? 'assets/illustrations/starter_pack.png'
+            : coinPackIllustration(result.productId),
+        title: l10n.purchaseDoneTitle,
+        label: l10n.coinShopPurchaseSuccess(result.grantedCoins),
+        detail: result.grantedStreakFreezes > 0
+            ? l10n.purchaseStarterDetail(result.grantedStreakFreezes)
+            : null,
+        accent: context.appColors.reward,
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          result.success
-              ? result.grantedStreakFreezes > 0
-                  ? l10n.starterPackPurchaseSuccess(
-                      result.grantedCoins,
-                      result.grantedStreakFreezes,
-                    )
-                  : l10n.coinShopPurchaseSuccess(result.grantedCoins)
-              : result.canceled
+          result.canceled
                   ? l10n.coinShopPurchaseCanceled
                   : result.pending
                       ? l10n.coinShopPurchasePending
@@ -577,8 +589,15 @@ class _StreakFreezeForCoinsState extends State<_StreakFreezeForCoins> {
     setState(() => _buying = true);
     try {
       await DailyChallengeService.instance.buyStreakFreeze();
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.streakFreezeBought)),
+      if (!mounted) return;
+      SfxService.instance.playReward();
+      showCelebration(
+        context,
+        icon: Icons.shield_rounded,
+        title: l10n.purchaseDoneTitle,
+        label: l10n.purchaseStreakFreezeLabel,
+        detail: l10n.purchaseStreakFreezeDetail,
+        accent: context.appColors.reward,
       );
     } catch (e) {
       messenger.showSnackBar(

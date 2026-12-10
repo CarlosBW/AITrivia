@@ -60,6 +60,31 @@ class WeeklyLeagueService {
     return snap.data()?['leagueId'] as String?;
   }
 
+  /// [uid]'s place in the league they are playing [weekId] in, 1 being
+  /// first, or null before their first game of the week. Two reads and a
+  /// count, whatever the size of the league.
+  Future<int?> myRank({required String uid, required String weekId}) async {
+    final leagueId = await weekLeagueId(uid: uid, weekId: weekId);
+    if (leagueId == null) return null;
+
+    final row = await weeklyPlayerRef(
+      uid: uid,
+      weekId: weekId,
+      leagueId: leagueId,
+    ).get();
+    final score = row.data()?['weeklyScore'];
+    if (score is! num) return null;
+
+    final ahead = await _db
+        .collection('weekly_leagues')
+        .doc(weekId)
+        .collection(leagueId)
+        .where('weeklyScore', isGreaterThan: score)
+        .count()
+        .get();
+    return (ahead.count ?? 0) + 1;
+  }
+
   Query<Map<String, dynamic>> weeklyLeaderboardQuery({
     required String weekId,
     required String leagueId,

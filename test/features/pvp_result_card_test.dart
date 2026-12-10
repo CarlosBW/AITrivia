@@ -144,4 +144,17 @@ void main() {
       expect(tester.takeException(), isNull, reason: spec.id);
     }
   });
+
+  testWidgets('un duelo terminado se puede compartir', (tester) async {
+    await pump(tester, card());
+    expect(find.text('Compartir resultado'), findsOneWidget);
+  });
+
+  testWidgets('uno que aun espera al rival no', (tester) async {
+    await pump(
+      tester,
+      card(state: PvpResultState.waiting, opponentScore: null),
+    );
+    expect(find.text('Compartir resultado'), findsNothing);
+  });
 }

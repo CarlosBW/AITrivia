@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/user_facing_error.dart';
 import '../../services/theme_service.dart';
+import '../../services/sfx_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/coins_earned_celebration.dart';
 import '../../theme/app_themes.dart';
 import 'theme_preview_screen.dart';
 
@@ -155,10 +157,14 @@ class _ThemeShopSectionState extends State<ThemeShopSection> {
     try {
       await ThemeService.instance.purchase(spec.id);
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.themeShopPurchased(_nameOf(l10n, spec.id))),
-        ),
+      SfxService.instance.playReward();
+      showCelebration(
+        context,
+        icon: Icons.palette_rounded,
+        title: l10n.purchaseDoneTitle,
+        label: _nameOf(l10n, spec.id),
+        detail: l10n.purchaseThemeDetail,
+        accent: context.appColors.reward,
       );
     } catch (e) {
       if (!mounted) return;

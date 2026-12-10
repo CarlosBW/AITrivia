@@ -2745,6 +2745,125 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lifeShopBuyOne => '+1 life';
 
   @override
+  String get dailyGiftTitle => '🎁 Daily gift';
+
+  @override
+  String get dailyGiftDetail =>
+      'For coming by today. Come back tomorrow for another!';
+
+  @override
+  String dailyGiftStreakBonus(int gift, int bonus, int days) {
+    return '$gift for coming by today + $bonus for your $days-day streak';
+  }
+
+  @override
+  String get levelUpTitle => 'You levelled up!';
+
+  @override
+  String levelUpLabel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String get leagueUpTitle => 'You moved up a league!';
+
+  @override
+  String leagueUpRank(int rank) {
+    return 'You\'re in place $rank of your league';
+  }
+
+  @override
+  String get pvpLeagueUpTitle => 'You moved up a PvP league!';
+
+  @override
+  String pvpLeagueUpDetail(int rating) {
+    return '$rating MMR';
+  }
+
+  @override
+  String get rankUpTitle => 'You climbed the ranking!';
+
+  @override
+  String rankUpLabel(int rank) {
+    return 'Place $rank';
+  }
+
+  @override
+  String rankUpFrom(int previous) {
+    return 'You were in place $previous';
+  }
+
+  @override
+  String get rankUpFirst => 'Your first place this week';
+
+  @override
+  String get purchaseDoneTitle => 'Purchase complete!';
+
+  @override
+  String purchaseStarterDetail(int freezes) {
+    return '+$freezes streak protectors';
+  }
+
+  @override
+  String get purchaseStreakFreezeLabel => '+1 streak protector';
+
+  @override
+  String get purchaseStreakFreezeDetail =>
+      'Your streak survives a day without playing';
+
+  @override
+  String get purchaseThemeDetail => 'Theme unlocked';
+
+  @override
+  String sharePvpWin(int mine, int theirs, String opponent) {
+    return 'I beat $opponent $mine to $theirs on TriviaIA! Who\'s next?';
+  }
+
+  @override
+  String sharePvpDraw(int mine, int theirs, String opponent) {
+    return 'I drew $mine all with $opponent on TriviaIA. Who breaks the tie?';
+  }
+
+  @override
+  String sharePvpLoss(String opponent, int theirs, int mine) {
+    return '$opponent beat me $theirs to $mine on TriviaIA. I want a rematch!';
+  }
+
+  @override
+  String shareTopicHalf(String topic) {
+    return 'I\'m halfway through my topic \"$topic\" on TriviaIA!';
+  }
+
+  @override
+  String shareTopicComplete(int levels, String topic) {
+    return 'I finished all $levels levels of my topic \"$topic\" on TriviaIA!';
+  }
+
+  @override
+  String get shareMilestone => 'Share my achievement';
+
+  @override
+  String get aiTopicReminderTitle => 'Your topic is waiting';
+
+  @override
+  String aiTopicReminderBody(int levels, String topic) {
+    String _temp0 = intl.Intl.pluralLogic(
+      levels,
+      locale: localeName,
+      other: 'You have $levels levels left of \"$topic\".',
+      one: 'You have 1 level left of \"$topic\".',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aiTopicCompleteTitle => 'You finished this topic!';
+
+  @override
+  String get aiTopicCompleteBody =>
+      'Extend it with 10 new levels and keep playing.';
+
+  @override
   String get offlineTitle => 'No connection';
 
   @override

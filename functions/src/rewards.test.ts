@@ -10,6 +10,8 @@ import {
   DAILY_STREAK_14_DAYS_COINS,
   xpRequiredForLevel,
   levelForXp,
+  DAILY_LOGIN_GIFT_COINS,
+  dailyLoginCoins,
   levelUpBonus,
   calculateLevelRewards,
   calculateDailyCoinsEarned,
@@ -270,4 +272,21 @@ test("los escalones de racha van de menor a mayor", () => {
 test("el bono de racha es menor que el XP del propio nivel", () => {
   const perfect = calculateLevelRewards(10, 10).xp;
   assert.ok(answerStreakBonusXp(10) < perfect / 2);
+});
+
+test("regalo diario: 20 monedas cada día, con o sin racha", () => {
+  assert.equal(DAILY_LOGIN_GIFT_COINS, 20);
+  assert.deepEqual(dailyLoginCoins(1), {gift: 20, streakBonus: 0, total: 20});
+  assert.deepEqual(dailyLoginCoins(2), {gift: 20, streakBonus: 0, total: 20});
+});
+
+test("regalo diario: el bono de racha se suma, no lo reemplaza", () => {
+  assert.deepEqual(dailyLoginCoins(3), {gift: 20, streakBonus: 3, total: 23});
+  assert.deepEqual(dailyLoginCoins(7), {gift: 20, streakBonus: 8, total: 28});
+  assert.deepEqual(
+    dailyLoginCoins(14), {gift: 20, streakBonus: 15, total: 35}
+  );
+  assert.deepEqual(
+    dailyLoginCoins(21), {gift: 20, streakBonus: 8, total: 28}
+  );
 });

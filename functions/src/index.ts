@@ -33,6 +33,7 @@ import {
   calculateDailyXpEarned,
   calculateDailyScore,
   calculateDailyStreakBonusCoins,
+  dailyLoginCoins,
   levelUpBonus,
   answerStreakBonusXp,
   longestCorrectStreak,
@@ -5817,7 +5818,6 @@ export const notifyStreakAtRisk = onSchedule(
 // amount are entirely server-computed.
 // ============================================================
 
-const LOGIN_STREAK_3_DAYS_COINS = 3;
 
 // ============================================================
 // WEEKLY LEAGUE: "YOU WERE PASSED"
@@ -5995,20 +5995,6 @@ export const claimDailyMissionsChest = onCall(async (request) => {
     return {coins, xp};
   });
 });
-const LOGIN_STREAK_7_DAYS_COINS = 8;
-const LOGIN_STREAK_14_DAYS_COINS = 15;
-
-/**
- * Mirrors user_bootstrap.dart's `_loginStreakBonusCoins`.
- * @param {number} streak Login streak after today's login.
- * @return {number} Bonus coins for hitting a streak milestone.
- */
-function loginStreakBonusCoins(streak: number): number {
-  if (streak > 0 && streak % 14 === 0) return LOGIN_STREAK_14_DAYS_COINS;
-  if (streak > 0 && streak % 7 === 0) return LOGIN_STREAK_7_DAYS_COINS;
-  if (streak > 0 && streak % 3 === 0) return LOGIN_STREAK_3_DAYS_COINS;
-  return 0;
-}
 
 export const claimLoginStreakBonus = onCall(async (request) => {
   const uid = request.auth?.uid;
@@ -6047,21 +6033,21 @@ export const claimLoginStreakBonus = onCall(async (request) => {
 
     const newStreak = step.streak;
 
-    const coinsEarned = loginStreakBonusCoins(newStreak);
+    // Every day's first connection pays the gift; a streak milestone adds
+    // its bonus. Home shows both from these fields (the bonus on its own
+    // line), so the player sees what the coins are for.
+    const login = dailyLoginCoins(newStreak);
+    const coinsEarned = login.total;
 
-    const patch: Record<string, unknown> = {
+    tx.set(userRef, {
       loginStreak: newStreak,
       lastLoginDate: todayDateId,
+      coins: admin.firestore.FieldValue.increment(coinsEarned),
+      loginStreakCelebrationPending: true,
+      loginStreakCelebrationCoins: coinsEarned,
+      loginStreakBonusCoins: login.streakBonus,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    };
-
-    if (coinsEarned > 0) {
-      patch.coins = admin.firestore.FieldValue.increment(coinsEarned);
-      patch.loginStreakCelebrationPending = true;
-      patch.loginStreakCelebrationCoins = coinsEarned;
-    }
-
-    tx.set(userRef, patch, {merge: true});
+    }, {merge: true});
 
     return {streak: newStreak, coinsEarned, alreadyProcessedToday: false};
   });
@@ -6169,10 +6155,12 @@ export const submitSoloLevelResult = onCall(async (request) => {
     .collection(isAiTopic ? "sessions_ai" : "sessions_fixed").doc(sessionId);
 
   let levelCount = 0;
+  let aiTopicTitle = "";
   if (isAiTopic) {
     const topicSnap = await userRef
       .collection("ai_topics").doc(aiTopicId as string).get();
     const topicData = topicSnap.data();
+    aiTopicTitle = String(topicData?.title || "");
     levelCount = safeInt(
       topicData?.targetLevels ?? topicData?.levelsCount,
       AI_LEVELS_PER_TOPIC
@@ -6405,6 +6393,34 @@ export const submitSoloLevelResult = onCall(async (request) => {
     addMissionStats(
       tx, uid, soloLevelMissionStats(correct, total, longestStreak)
     );
+
+    // The last level of a custom topic, passed for the first time: tell
+    // them it can go on. One per size the topic has had, so extending it
+    // and finishing again tells them again.
+    if (isAiTopic && completedAll && newlyPassed) {
+      tx.set(
+        userRef.collection("notifications")
+          .doc(`ai_topic_complete_${aiTopicId}_${levelCount}`),
+        {
+          type: "ai_topic_complete",
+          title: pickText(
+            userData.languageCode,
+            "¡Completaste tu tema!",
+            "You finished your topic!"
+          ),
+          body: pickText(
+            userData.languageCode,
+            `Terminaste los ${levelCount} niveles de «${aiTopicTitle}». ` +
+              "Puedes extenderlo con 10 niveles más.",
+            `You finished all ${levelCount} levels of "${aiTopicTitle}". ` +
+              "You can extend it with 10 more."
+          ),
+          data: {aiTopicId},
+          read: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        }
+      );
+    }
 
     // Levels re-roll on replay: dropping the finished session makes the
     // next `ensureSoloLevelSession` draw a fresh slate — from the level's

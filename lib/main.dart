@@ -16,6 +16,8 @@ import 'package:timezone/timezone.dart' as tz;
 import 'firebase_options.dart';
 import 'app/app.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'services/ai_topic_reminder.dart';
+import 'services/ai_topic_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/sfx_service.dart';
 import 'services/presence_service.dart';
@@ -145,6 +147,43 @@ Future<void> _scheduleDailyChallengeReminder() async {
   }
 }
 
+/// Schedules "your topic is waiting" for tomorrow at 13:00, or cancels it
+/// when no custom topic has levels left.
+///
+/// Like the daily reminder it is one-off and re-scheduled each time the
+/// app looks (on launch and after each level), so it only goes off once a
+/// day has gone by without the player coming back.
+Future<void> _scheduleAiTopicReminder(WaitingTopic? topic) async {
+  try {
+    if (topic == null) {
+      await localNotifications.cancel(1002);
+      return;
+    }
+
+    final l10n =
+        lookupAppLocalizations(LocaleController.instance.locale.value);
+    await localNotifications.zonedSchedule(
+      1002,
+      l10n.aiTopicReminderTitle,
+      l10n.aiTopicReminderBody(topic.levelsLeft, topic.title),
+      _nextDailyReminderTime(hour: 13, minute: 0, skipToday: true),
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          triviaChannel.id,
+          triviaChannel.name,
+          channelDescription: triviaChannel.description,
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  } catch (e) {
+    debugPrint('Local topic reminder unavailable: $e');
+  }
+}
+
 Future<void> _renameNotificationChannel() async {
   try {
     await localNotifications
@@ -225,6 +264,8 @@ Future<void> _setupNotifications() async {
   await _scheduleDailyChallengeReminder();
   DailyChallengeService.instance.onPlayedToday =
       () => unawaited(_scheduleDailyChallengeReminder());
+  AiTopicService.instance.onWaitingTopic =
+      (topic) => unawaited(_scheduleAiTopicReminder(topic));
 
   // The reminder's text is fixed when it is scheduled, and it repeats
   // daily — without this it would keep the language the app started in

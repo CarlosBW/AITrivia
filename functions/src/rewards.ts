@@ -225,3 +225,39 @@ export function levelUpBonus(
   const levels = levelForXp(oldXp + gainedXp) - levelForXp(oldXp);
   return Math.max(0, levels) * coinsPerLevel;
 }
+
+/** What the first connection of each day gives, whatever the streak. */
+export const DAILY_LOGIN_GIFT_COINS = 20;
+
+export const LOGIN_STREAK_3_DAYS_COINS = 3;
+export const LOGIN_STREAK_7_DAYS_COINS = 8;
+export const LOGIN_STREAK_14_DAYS_COINS = 15;
+
+/**
+ * The extra coins for a login streak that reaches a milestone today.
+ * @param {number} streak Login streak after today's login.
+ * @return {number} Bonus coins; 0 off a milestone.
+ */
+export function loginStreakBonusCoins(streak: number): number {
+  if (streak > 0 && streak % 14 === 0) return LOGIN_STREAK_14_DAYS_COINS;
+  if (streak > 0 && streak % 7 === 0) return LOGIN_STREAK_7_DAYS_COINS;
+  if (streak > 0 && streak % 3 === 0) return LOGIN_STREAK_3_DAYS_COINS;
+  return 0;
+}
+
+/**
+ * What a day's first connection pays: the daily gift, and the streak's
+ * bonus on top when today is a milestone.
+ * @param {number} streak Login streak after today's login.
+ * @return {object} The gift, the streak bonus, and their sum.
+ */
+export function dailyLoginCoins(
+  streak: number
+): {gift: number; streakBonus: number; total: number} {
+  const streakBonus = loginStreakBonusCoins(streak);
+  return {
+    gift: DAILY_LOGIN_GIFT_COINS,
+    streakBonus,
+    total: DAILY_LOGIN_GIFT_COINS + streakBonus,
+  };
+}

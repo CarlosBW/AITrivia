@@ -53,7 +53,7 @@ class DailyMissions {
   /// A level counts for the streak mission from this run of right answers.
   static const int streakLevelRun = 5;
 
-  static const int chestCoins = 10;
+  static const int chestCoins = 20;
   static const int chestXp = 20;
 
   /// Missions run on Lima's day for everyone, which is UTC-5 all year.

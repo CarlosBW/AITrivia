@@ -41,10 +41,38 @@ Future<void> showLivesEarned(BuildContext context, int lifeUnits) {
   );
 }
 
+/// The same pop-in for anything else worth stopping for: a purchase, a
+/// new level, a league gained, places climbed. [title] says what happened
+/// ("¡Subiste de nivel!"), [label] is the thing itself in large type
+/// ("Nivel 7"), [detail] a line under it. The picture is an [illustration]
+/// from `assets/illustrations/`, or an [icon] when there is none for it.
+Future<void> showCelebration(
+  BuildContext context, {
+  String? illustration,
+  IconData? icon,
+  required String title,
+  required String label,
+  String? detail,
+  required Color accent,
+}) {
+  return _showEarned(
+    context,
+    illustration: illustration,
+    icon: icon,
+    title: title,
+    label: label,
+    detail: detail,
+    accent: accent,
+  );
+}
+
 Future<void> _showEarned(
   BuildContext context, {
-  required String illustration,
+  String? illustration,
+  IconData? icon,
+  String? title,
   required String label,
+  String? detail,
   required Color accent,
 }) {
   HapticFeedback.mediumImpact();
@@ -56,7 +84,10 @@ Future<void> _showEarned(
     transitionDuration: const Duration(milliseconds: 420),
     pageBuilder: (context, _, __) => _Earned(
       illustration: illustration,
+      icon: icon,
+      title: title,
       label: label,
+      detail: detail,
       accent: accent,
     ),
     transitionBuilder: (context, animation, _, child) {
@@ -76,12 +107,22 @@ Future<void> _showEarned(
 class _Earned extends StatefulWidget {
   const _Earned({
     required this.illustration,
+    required this.icon,
+    required this.title,
     required this.label,
+    required this.detail,
     required this.accent,
   });
 
-  /// An asset under `assets/illustrations/`.
-  final String illustration;
+  /// An asset under `assets/illustrations/`, or [icon] in its place.
+  final String? illustration;
+  final IconData? icon;
+
+  /// What happened; "¡Ganaste!" when left out.
+  final String? title;
+
+  /// A line under the label, when there is more to say.
+  final String? detail;
 
   /// What was earned, as the player reads it: "+15 monedas".
   final String label;
@@ -138,17 +179,28 @@ class _EarnedState extends State<_Earned> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset(
-                  widget.illustration,
-                  width: 132,
-                  height: 132,
-                  cacheWidth:
-                      (132 * MediaQuery.devicePixelRatioOf(context)).round(),
-                  filterQuality: FilterQuality.medium,
-                ),
+                if (widget.illustration != null)
+                  Image.asset(
+                    widget.illustration!,
+                    width: 132,
+                    height: 132,
+                    cacheWidth:
+                        (132 * MediaQuery.devicePixelRatioOf(context)).round(),
+                    filterQuality: FilterQuality.medium,
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Icon(
+                      widget.icon ?? Icons.celebration_rounded,
+                      size: 96,
+                      color: accent,
+                    ),
+                  ),
                 const SizedBox(height: 4),
                 Text(
-                  l10n.coinsEarnedTitle,
+                  widget.title ?? l10n.coinsEarnedTitle,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: scheme.onSurfaceVariant,
@@ -157,11 +209,23 @@ class _EarnedState extends State<_Earned> {
                 const SizedBox(height: 2),
                 Text(
                   widget.label,
+                  textAlign: TextAlign.center,
                   style: context.heading(
                     30,
                     color: readableInk(accent, scheme.surface),
                   ),
                 ),
+                if (widget.detail != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    widget.detail!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

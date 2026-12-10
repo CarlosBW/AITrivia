@@ -604,9 +604,28 @@ class _LevelSelectScreenState extends State<LevelSelectScreen>
                       : l10n.levelSelectContinueAtLevel(recommendedLevel),
                 ),
               ),
+              // A finished topic says it can go on, and the way to do it
+              // stops being the quiet button under the replay.
+              if (canExpand && completedAll) ...[
+                const SizedBox(height: 14),
+                Text(
+                  l10n.aiTopicCompleteTitle,
+                  textAlign: TextAlign.center,
+                  style: context.heading(18),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.aiTopicCompleteBody,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               if (canExpand) ...[
                 const SizedBox(height: 8),
-                OutlinedButton.icon(
+                _ExpandButton(
+                  highlighted: completedAll,
                   onPressed: busy ? null : () => _expandTopic(context, uid),
                   icon: const Icon(Icons.add_circle_outline),
                   // The price the way the store shows one: coin, then amount.
@@ -870,6 +889,42 @@ class _LevelBadge extends StatelessWidget {
         '$level',
         style: context.heading(size * 0.42, color: context.appColors.onAccent),
       ),
+    );
+  }
+}
+
+/// "Extend topic": an outlined button while the topic still has levels to
+/// play, a filled one in the reward colour once it is finished.
+class _ExpandButton extends StatelessWidget {
+  const _ExpandButton({
+    required this.highlighted,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+
+  final bool highlighted;
+  final VoidCallback? onPressed;
+  final Widget icon;
+  final Widget label;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!highlighted) {
+      return OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: icon,
+        label: label,
+      );
+    }
+    return FilledButton.icon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: context.appColors.reward,
+        foregroundColor: context.appColors.onReward,
+      ),
+      icon: icon,
+      label: label,
     );
   }
 }

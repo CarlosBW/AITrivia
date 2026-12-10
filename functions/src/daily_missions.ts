@@ -73,7 +73,7 @@ export const GREAT_LEVEL_PERCENT = 0.9;
 export const STREAK_LEVEL_RUN = 5;
 
 /** What the chest pays for completing all of a day's missions. */
-export const DAILY_MISSIONS_CHEST = {coins: 10, xp: 20} as const;
+export const DAILY_MISSIONS_CHEST = {coins: 20, xp: 20} as const;
 
 /**
  * The missions of the day [dateId]: one from each slot, each slot moving

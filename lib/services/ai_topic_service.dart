@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'ai_topic_reminder.dart';
 import 'economy_service.dart';
 import 'locale_controller.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -159,6 +160,41 @@ class AiTopicService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   String get uid => _auth.currentUser!.uid;
+
+  /// Told which topic still has levels to play, or null when none does,
+  /// each time [refreshWaitingTopic] looks. main() schedules the "your
+  /// topic is waiting" reminder from it.
+  void Function(WaitingTopic? topic)? onWaitingTopic;
+
+  /// Looks at the player's newest topics and reports the one to remind
+  /// them of. Fire and forget: a failure leaves the reminder as it was.
+  Future<void> refreshWaitingTopic() async {
+    final notify = onWaitingTopic;
+    if (notify == null) return;
+    try {
+      final topics = await _topicsCol(uid)
+          .orderBy('createdAt', descending: true)
+          .limit(5)
+          .get();
+      final passed = <String, int>{};
+      for (final doc in topics.docs) {
+        final progress = await _db
+            .collection('users')
+            .doc(uid)
+            .collection('progress_ai')
+            .doc(doc.id)
+            .get();
+        passed[doc.id] =
+            (progress.data()?['passedLevels'] as List?)?.length ?? 0;
+      }
+      notify(waitingTopic(
+        [
+          for (final doc in topics.docs) {...doc.data(), 'topicId': doc.id},
+        ],
+        passed,
+      ));
+    } catch (_) {}
+  }
 
   AppLocalizations get _l10n =>
       l10nFor(LocaleController.instance.locale.value.languageCode);

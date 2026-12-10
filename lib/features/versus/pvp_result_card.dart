@@ -1,3 +1,4 @@
+import '../../widgets/share_result_button.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/player_avatar_widget.dart';
 import '../../widgets/result_hero_banner.dart';
@@ -118,6 +119,21 @@ class PvpResultCard extends StatelessWidget {
         PvpResultState.draw || PvpResultState.waiting => 0,
       };
 
+  /// What the player says when sharing this result, or null while there
+  /// is no result to share.
+  String? _shareMessage(AppLocalizations l10n) {
+    final theirs = opponentScore;
+    if (theirs == null) return null;
+    return switch (state) {
+      PvpResultState.victory =>
+        l10n.sharePvpWin(myScore, theirs, opponentName),
+      PvpResultState.draw => l10n.sharePvpDraw(myScore, theirs, opponentName),
+      PvpResultState.defeat =>
+        l10n.sharePvpLoss(opponentName, theirs, myScore),
+      PvpResultState.waiting => null,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -132,122 +148,131 @@ class PvpResultCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _ResultHero(
-              state: state,
-              icon: _icon,
-              accent: resultColor,
-              title: title,
-              subtitle: subtitle,
-              badge: scoreDifferenceText,
-            ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(context.radii.lg),
-                border: context.surfaces.borderOr(null),
-                boxShadow: context.surfaces.shadowsOr([
-                  BoxShadow(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .shadow
-                        .withValues(alpha: 0.08),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ]),
-              ),
+            // The banner and the scores are what gets shared: a finished
+            // duel is worth showing, a pending one isn't yet.
+            _ShareableResult(
+              message: _shareMessage(l10n),
               child: Column(
                 children: [
-                  Text(
-                    l10n.pvpResultFinalResult.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.4,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  _ResultHero(
+                    state: state,
+                    icon: _icon,
+                    accent: resultColor,
+                    title: title,
+                    subtitle: subtitle,
+                    badge: scoreDifferenceText,
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: _PlayerScore(
-                          name: myName,
-                          avatarId: myAvatarId,
-                          frameId: myFrameId,
-                          bestLeagueId: myBestLeagueId,
-                          score: myScore,
-                          isMe: true,
-                          crowned: _leader > 0,
-                          dimmed: _leader < 0,
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(context.radii.lg),
+                      border: context.surfaces.borderOr(null),
+                      boxShadow: context.surfaces.shadowsOr([
+                        BoxShadow(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .shadow
+                              .withValues(alpha: 0.08),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 34),
-                        child: _VsBadge(label: l10n.pvpResultVs),
-                      ),
-                      Expanded(
-                        child: _PlayerScore(
-                          name: opponentName,
-                          avatarId: opponentAvatarId,
-                          frameId: opponentFrameId,
-                          bestLeagueId: opponentBestLeagueId,
-                          score: opponentScore,
-                          crowned: _leader < 0,
-                          dimmed: _leader > 0,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (opponentScore != null &&
-                      state != PvpResultState.waiting) ...[
-                    const SizedBox(height: 16),
-                    _ScoreBar(
-                      key: const ValueKey('pvp-score-bar'),
-                      myScore: myScore,
-                      opponentScore: opponentScore!,
+                      ]),
                     ),
-                  ],
-                  if (coinsEarned != null || xpEarned != null) ...[
-                    const SizedBox(height: 18),
-                    Row(
+                    child: Column(
                       children: [
-                        if (xpEarned != null)
-                          Expanded(
-                            child: _RewardMiniCard(
-                              icon: Icons.auto_awesome_outlined,
-                              label: l10n.homeXp,
-                              value: '+$xpEarned',
-                            ),
+                        Text(
+                          l10n.pvpResultFinalResult.toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.4,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
-                        if (xpEarned != null && coinsEarned != null)
-                          const SizedBox(width: 12),
-                        if (coinsEarned != null)
-                          Expanded(
-                            child: _RewardMiniCard(
-                              icon: Icons.monetization_on_outlined,
-                              label: l10n.homeCoins,
-                              value: '+$coinsEarned',
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _PlayerScore(
+                                name: myName,
+                                avatarId: myAvatarId,
+                                frameId: myFrameId,
+                                bestLeagueId: myBestLeagueId,
+                                score: myScore,
+                                isMe: true,
+                                crowned: _leader > 0,
+                                dimmed: _leader < 0,
+                              ),
                             ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 34),
+                              child: _VsBadge(label: l10n.pvpResultVs),
+                            ),
+                            Expanded(
+                              child: _PlayerScore(
+                                name: opponentName,
+                                avatarId: opponentAvatarId,
+                                frameId: opponentFrameId,
+                                bestLeagueId: opponentBestLeagueId,
+                                score: opponentScore,
+                                crowned: _leader < 0,
+                                dimmed: _leader > 0,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (opponentScore != null &&
+                            state != PvpResultState.waiting) ...[
+                          const SizedBox(height: 16),
+                          _ScoreBar(
+                            key: const ValueKey('pvp-score-bar'),
+                            myScore: myScore,
+                            opponentScore: opponentScore!,
                           ),
+                        ],
+                        if (coinsEarned != null || xpEarned != null) ...[
+                          const SizedBox(height: 18),
+                          Row(
+                            children: [
+                              if (xpEarned != null)
+                                Expanded(
+                                  child: _RewardMiniCard(
+                                    icon: Icons.auto_awesome_outlined,
+                                    label: l10n.homeXp,
+                                    value: '+$xpEarned',
+                                  ),
+                                ),
+                              if (xpEarned != null && coinsEarned != null)
+                                const SizedBox(width: 12),
+                              if (coinsEarned != null)
+                                Expanded(
+                                  child: _RewardMiniCard(
+                                    icon: Icons.monetization_on_outlined,
+                                    label: l10n.homeCoins,
+                                    value: '+$coinsEarned',
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                        if (hasRatingChange) ...[
+                          const SizedBox(height: 18),
+                          _RatingChangeCard(
+                            oldRating: oldRating!,
+                            newRating: newRating!,
+                            ratingDelta: ratingDelta!,
+                            winStreak: winStreak,
+                            oldLeagueName: oldLeagueName,
+                            newLeagueName: newLeagueName,
+                          ),
+                        ],
                       ],
                     ),
-                  ],
-                  if (hasRatingChange) ...[
-                    const SizedBox(height: 18),
-                    _RatingChangeCard(
-                      oldRating: oldRating!,
-                      newRating: newRating!,
-                      ratingDelta: ratingDelta!,
-                      winStreak: winStreak,
-                      oldLeagueName: oldLeagueName,
-                      newLeagueName: newLeagueName,
-                    ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -275,6 +300,35 @@ class PvpResultCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The part of the result that goes in a shared picture, with the share
+/// button under it when there is a [message] to share.
+class _ShareableResult extends StatefulWidget {
+  const _ShareableResult({required this.message, required this.child});
+
+  final String? message;
+  final Widget child;
+
+  @override
+  State<_ShareableResult> createState() => _ShareableResultState();
+}
+
+class _ShareableResultState extends State<_ShareableResult> {
+  final GlobalKey _pictureKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        RepaintBoundary(key: _pictureKey, child: widget.child),
+        if (widget.message != null) ...[
+          const SizedBox(height: 6),
+          ShareResultButton(cardKey: _pictureKey, message: widget.message!),
+        ],
+      ],
     );
   }
 }

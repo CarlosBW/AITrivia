@@ -19,12 +19,21 @@ class ShareResultButton extends StatefulWidget {
     super.key,
     required this.cardKey,
     required this.message,
+    this.label,
+    this.prominent = false,
   });
 
   final GlobalKey cardKey;
 
   /// What the player says with it, without the link.
   final String message;
+
+  /// The button's text; "Share result" when left out.
+  final String? label;
+
+  /// A filled button instead of a text one, for a result that is a
+  /// milestone and not one more of many.
+  final bool prominent;
 
   @override
   State<ShareResultButton> createState() => _ShareResultButtonState();
@@ -87,10 +96,16 @@ class _ShareResultButtonState extends State<ShareResultButton> {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: _sharing ? null : _share,
-      icon: const Icon(Icons.ios_share_rounded, size: 20),
-      label: Text(AppLocalizations.of(context).shareResult),
-    );
+    const icon = Icon(Icons.ios_share_rounded, size: 20);
+    final label = Text(widget.label ?? AppLocalizations.of(context).shareResult);
+    final onPressed = _sharing ? null : _share;
+
+    return widget.prominent
+        ? FilledButton.tonalIcon(
+            onPressed: onPressed,
+            icon: icon,
+            label: label,
+          )
+        : TextButton.icon(onPressed: onPressed, icon: icon, label: label);
   }
 }

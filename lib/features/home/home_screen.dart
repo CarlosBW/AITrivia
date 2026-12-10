@@ -13,7 +13,12 @@ import '../leagues/weekly_league_screen.dart';
 import '../../services/daily_challenge_service.dart';
 import '../../services/weekly_league_service.dart';
 import '../../services/function_warmer.dart';
+import '../../services/ai_topic_service.dart';
+import '../../services/league_service.dart';
 import '../../services/life_service.dart';
+import '../../services/player_level_service.dart';
+import '../../services/progress_celebrations.dart';
+import '../../services/pvp_league_service.dart';
 import '../../services/practice_pack_service.dart';
 import '../../services/season_service.dart';
 import '../../services/achievement_service.dart';
@@ -30,6 +35,8 @@ import '../weekly/weekly_topic_screen.dart';
 import '../../widgets/guarded_navigation.dart';
 import '../../widgets/section_label.dart';
 import '../../widgets/category_illustration.dart';
+import '../../widgets/coins_earned_celebration.dart';
+import '../../l10n/league_names.dart';
 import '../../widgets/hero_card.dart';
 import '../../widgets/save_progress_reminder.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -82,9 +89,19 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _streakGlow = false;
 
   bool _loginPopupHandled = false;
-  bool _showLoginPopup = false;
-  int _loginStreakForPopup = 0;
-  int _loginCoinsForPopup = 0;
+
+  /// The last level, leagues and weekly-league place this screen saw, to
+  /// tell a change worth celebrating from where the player already was.
+  int? _lastSeenLevel;
+  String? _lastSeenLeagueId;
+  String? _lastSeenPvpLeagueId;
+  int? _lastSeenLeagueScore;
+  int? _lastSeenRank;
+  String? _lastSeenRankWeekId;
+
+  /// Celebrations wait their turn: one Daily Challenge can bring a level,
+  /// a league and a climb together.
+  Future<void> _celebrations = Future<void>.value();
 
   Map<String, bool>? _lastSeenAchievementCompleted;
   bool _showAchievementPopup = false;
@@ -113,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
     // For the day there is no connection (see OfflineGate).
     unawaited(PracticePackService.instance.refreshIfDue());
+    unawaited(AiTopicService.instance.refreshWaitingTopic());
     _initLives();
     _checkPendingSeasonRewards();
     _startLifeTimer();
@@ -146,6 +164,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _reloadRecentCategory() {
+    // A level was just played: the topic to remind of may have changed.
+    unawaited(AiTopicService.instance.refreshWaitingTopic());
     if (!mounted) return;
     setState(() => _recentCategory = SoloProgressService.instance.mostRecent());
   }
@@ -321,34 +341,181 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _showLoginStreakCelebration(int streak, int coins) {
+  /// Shows [show] once the celebrations before it have closed.
+  void _celebrate(Future<void> Function() show) {
+    _celebrations = _celebrations.then((_) async {
+      if (!mounted) return;
+      SfxService.instance.playReward();
+      await show();
+    });
+  }
+
+  /// The day's gift for connecting: [coins] in all, [streakBonus] of them
+  /// for a login streak that reached a milestone today.
+  void _showLoginStreakCelebration(int streak, int coins, int streakBonus) {
     if (_loginPopupHandled) return;
     _loginPopupHandled = true;
-
-    HapticFeedback.mediumImpact();
-
-    setState(() {
-      _showLoginPopup = true;
-      _loginStreakForPopup = streak;
-      _loginCoinsForPopup = coins;
-    });
 
     FirebaseFirestore.instance.collection('users').doc(uid).set(
       {'loginStreakCelebrationPending': false},
       SetOptions(merge: true),
     );
 
-    Future.delayed(const Duration(milliseconds: 1600), () {
-      if (!mounted) return;
+    if (coins <= 0) return;
+    final l10n = AppLocalizations.of(context);
+    final accent = context.appColors.reward;
 
-      setState(() => _showLoginPopup = false);
-    });
+    _celebrate(
+      () => showCelebration(
+        context,
+        illustration: 'assets/illustrations/coins.png',
+        title: l10n.dailyGiftTitle,
+        label: l10n.coinShopPurchaseSuccess(coins),
+        detail: streakBonus > 0 && streakBonus < coins
+            ? l10n.dailyGiftStreakBonus(
+                coins - streakBonus,
+                streakBonus,
+                streak,
+              )
+            : l10n.dailyGiftDetail,
+        accent: accent,
+      ),
+    );
   }
 
-  // Only the notification/user-doc fields report an achievement completing
-  // — there's no client-side "moment" tied to it (it can complete as a side
-  // effect of any server-side function), so this compares each snapshot's
-  // completed flags against the previous one to catch the transition.
+  /// A level gained, from whatever gave the XP: this screen stays up
+  /// behind the others and sees the user doc change.
+  void _handleLevelChange(int xp) {
+    final level = PlayerLevelService.instance.getLevelInfo(xp).level;
+    final gained = gainedLevel(_lastSeenLevel, level);
+    _lastSeenLevel = level;
+    if (!gained) return;
+
+    final l10n = AppLocalizations.of(context);
+    final accent = context.appColors.reward;
+    _celebrate(
+      () => showCelebration(
+        context,
+        icon: Icons.star_rounded,
+        title: l10n.levelUpTitle,
+        label: l10n.levelUpLabel(level),
+        accent: accent,
+      ),
+    );
+  }
+
+  /// A league gained, in PvP or in the weekly league, and places climbed
+  /// in the weekly one.
+  void _handleLeagueProgress(Map<String, dynamic> data) {
+    final pvpLeagueId = data['pvpLeagueId'] as String?;
+    final pvpPromoted = isLeaguePromotion(
+      _lastSeenPvpLeagueId,
+      pvpLeagueId,
+      [for (final league in PvpLeagueService.leagues) league.id],
+    );
+    _lastSeenPvpLeagueId = pvpLeagueId ?? _lastSeenPvpLeagueId;
+
+    if (pvpPromoted) {
+      final l10n = AppLocalizations.of(context);
+      final accent = context.appColors.reward;
+      final rating = ((data['pvpRating'] ?? 0) as num).toInt();
+      _celebrate(
+        () => showCelebration(
+          context,
+          illustration: 'assets/illustrations/trophy.png',
+          title: l10n.pvpLeagueUpTitle,
+          label: l10n.leagueName(pvpLeagueId!),
+          detail: l10n.pvpLeagueUpDetail(rating),
+          accent: accent,
+        ),
+      );
+    }
+
+    final leagueId = data['leagueId'] as String?;
+    final score = ((data['leagueScore'] ?? 0) as num).toInt();
+    final promoted = isLeaguePromotion(
+      _lastSeenLeagueId,
+      leagueId,
+      [for (final league in LeagueService.leagues) league.id],
+    );
+    final firstReading = _lastSeenLeagueScore == null;
+    final scoreChanged = !firstReading && score != _lastSeenLeagueScore;
+    _lastSeenLeagueId = leagueId ?? _lastSeenLeagueId;
+    _lastSeenLeagueScore = score;
+
+    if (firstReading) {
+      unawaited(_weeklyRankChanged(baseline: true));
+    } else if (scoreChanged) {
+      // Only a Daily Challenge moves the weekly score.
+      unawaited(_weeklyRankChanged(promotedTo: promoted ? leagueId : null));
+    }
+  }
+
+  /// Reads the player's place in the weekly league and celebrates what
+  /// changed since the last reading. [baseline] only records it.
+  Future<void> _weeklyRankChanged({
+    bool baseline = false,
+    String? promotedTo,
+  }) async {
+    final weekId = WeeklyLeagueService.instance.currentWeekId();
+    int? rank;
+    try {
+      rank = await WeeklyLeagueService.instance.myRank(
+        uid: uid,
+        weekId: weekId,
+      );
+    } catch (_) {
+      // Offline: the league still gets its celebration, without a place.
+    }
+    if (!mounted) return;
+
+    final climb = baseline
+        ? null
+        : rankClimb(
+            before: _lastSeenRank,
+            beforeWeekId: _lastSeenRankWeekId,
+            after: rank,
+            afterWeekId: weekId,
+          );
+    if (rank != null) {
+      _lastSeenRank = rank;
+      _lastSeenRankWeekId = weekId;
+    }
+    if (baseline) return;
+
+    final l10n = AppLocalizations.of(context);
+    final accent = context.appColors.reward;
+
+    if (promotedTo != null) {
+      final place = rank;
+      _celebrate(
+        () => showCelebration(
+          context,
+          illustration: 'assets/illustrations/trophy.png',
+          title: l10n.leagueUpTitle,
+          label: l10n.leagueName(promotedTo),
+          detail: place == null ? null : l10n.leagueUpRank(place),
+          accent: accent,
+        ),
+      );
+      return;
+    }
+
+    if (climb == null) return;
+    _celebrate(
+      () => showCelebration(
+        context,
+        icon: Icons.trending_up_rounded,
+        title: l10n.rankUpTitle,
+        label: l10n.rankUpLabel(climb.rank),
+        detail: climb.previous == null
+            ? l10n.rankUpFirst
+            : l10n.rankUpFrom(climb.previous!),
+        accent: accent,
+      ),
+    );
+  }
+
   void _handleAchievementsSnapshot(
     QuerySnapshot<Map<String, dynamic>> snap,
   ) {
@@ -578,6 +745,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     final loginCelebrationCoins =
                         ((data['loginStreakCelebrationCoins'] ?? 0) as num)
                             .toInt();
+                    final loginStreakBonusCoins =
+                        ((data['loginStreakBonusCoins'] ?? 0) as num).toInt();
 
                     if (loaded) {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -586,11 +755,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         _handleStreakChange(streak);
                         _handleAvatarUnlockChange(data);
                         _handleLifeChange(data);
+                        _handleLevelChange(((xp as num?) ?? 0).toInt());
+                        _handleLeagueProgress(data);
 
                         if (loginCelebrationPending) {
                           _showLoginStreakCelebration(
                             loginStreak,
                             loginCelebrationCoins,
+                            loginStreakBonusCoins,
                           );
                         }
                       });
@@ -873,63 +1045,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: context.appColors.onAccent,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          if (_showLoginPopup)
-            Center(
-              child: AnimatedScale(
-                scale: _showLoginPopup ? 1.0 : 0.7,
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutBack,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 26,
-                    vertical: 18,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(context.radii.lg),
-                    border: context.surfaces.borderOr(null),
-                    boxShadow: context.surfaces.shadowsOr([
-                      BoxShadow(
-                        color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.3),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ]),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.homeWelcomeBackTitle,
-                        style: context.heading(26, color: onPopup),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.homeLoginStreakLabel(_loginStreakForPopup),
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: onPopup,
-                        ),
-                      ),
-                      if (_loginCoinsForPopup > 0) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.homeLoginStreakCoins(_loginCoinsForPopup),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: readableInk(
-                              context.appColors.reward,
-                              Theme.of(context).colorScheme.primaryContainer,
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),

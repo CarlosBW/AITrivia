@@ -58,7 +58,7 @@ void main() {
       find.text('Encadena 5 aciertos seguidos en un nivel'),
       findsOneWidget,
     );
-    expect(find.textContaining('+10 monedas'), findsOneWidget);
+    expect(find.textContaining('+20 monedas'), findsOneWidget);
     expect(find.text('Abrir el cofre'), findsNothing);
   });
 

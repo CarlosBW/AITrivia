@@ -90,4 +90,43 @@ void main() {
   test('la ilustración de las vidas existe', () {
     expect(File('assets/illustrations/hearts.png').existsSync(), isTrue);
   });
+
+  testWidgets('una celebracion dice que paso, que es y el detalle',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showCelebration(
+                context,
+                icon: Icons.trending_up_rounded,
+                title: 'titulo',
+                label: 'Puesto 5',
+                detail: 'Estabas en el puesto 8',
+                accent: Colors.amber,
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('titulo'), findsOneWidget);
+    expect(find.text('Puesto 5'), findsOneWidget);
+    expect(find.text('Estabas en el puesto 8'), findsOneWidget);
+    expect(find.byIcon(Icons.trending_up_rounded), findsOneWidget);
+    expect(find.text('¡Ganaste!'), findsNothing);
+
+    await tester.pump(coinsEarnedCelebrationTime);
+    await tester.pumpAndSettle();
+    expect(find.text('Puesto 5'), findsNothing);
+  });
 }

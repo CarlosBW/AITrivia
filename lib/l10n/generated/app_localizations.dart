@@ -4594,6 +4594,174 @@ abstract class AppLocalizations {
   /// **'+1 vida'**
   String get lifeShopBuyOne;
 
+  /// No description provided for @dailyGiftTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'🎁 Regalo diario'**
+  String get dailyGiftTitle;
+
+  /// No description provided for @dailyGiftDetail.
+  ///
+  /// In es, this message translates to:
+  /// **'Por conectarte hoy. ¡Vuelve mañana por otro!'**
+  String get dailyGiftDetail;
+
+  /// No description provided for @dailyGiftStreakBonus.
+  ///
+  /// In es, this message translates to:
+  /// **'{gift} por conectarte hoy + {bonus} por tu racha de {days} días'**
+  String dailyGiftStreakBonus(int gift, int bonus, int days);
+
+  /// No description provided for @levelUpTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Subiste de nivel!'**
+  String get levelUpTitle;
+
+  /// No description provided for @levelUpLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nivel {level}'**
+  String levelUpLabel(int level);
+
+  /// No description provided for @leagueUpTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Subiste de liga!'**
+  String get leagueUpTitle;
+
+  /// No description provided for @leagueUpRank.
+  ///
+  /// In es, this message translates to:
+  /// **'Vas en el puesto {rank} de tu liga'**
+  String leagueUpRank(int rank);
+
+  /// No description provided for @pvpLeagueUpTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Subiste de liga en PvP!'**
+  String get pvpLeagueUpTitle;
+
+  /// No description provided for @pvpLeagueUpDetail.
+  ///
+  /// In es, this message translates to:
+  /// **'{rating} MMR'**
+  String pvpLeagueUpDetail(int rating);
+
+  /// No description provided for @rankUpTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Subiste en la clasificación!'**
+  String get rankUpTitle;
+
+  /// No description provided for @rankUpLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Puesto {rank}'**
+  String rankUpLabel(int rank);
+
+  /// No description provided for @rankUpFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'Estabas en el puesto {previous}'**
+  String rankUpFrom(int previous);
+
+  /// No description provided for @rankUpFirst.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu primer puesto de esta semana'**
+  String get rankUpFirst;
+
+  /// No description provided for @purchaseDoneTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Compra realizada!'**
+  String get purchaseDoneTitle;
+
+  /// No description provided for @purchaseStarterDetail.
+  ///
+  /// In es, this message translates to:
+  /// **'+{freezes} protectores de racha'**
+  String purchaseStarterDetail(int freezes);
+
+  /// No description provided for @purchaseStreakFreezeLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'+1 protector de racha'**
+  String get purchaseStreakFreezeLabel;
+
+  /// No description provided for @purchaseStreakFreezeDetail.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu racha aguanta un día sin jugar'**
+  String get purchaseStreakFreezeDetail;
+
+  /// No description provided for @purchaseThemeDetail.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema desbloqueado'**
+  String get purchaseThemeDetail;
+
+  /// No description provided for @sharePvpWin.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Le gané {mine} a {theirs} a {opponent} en TriviaIA! ¿Quién se atreve?'**
+  String sharePvpWin(int mine, int theirs, String opponent);
+
+  /// No description provided for @sharePvpDraw.
+  ///
+  /// In es, this message translates to:
+  /// **'Empaté {mine} a {theirs} con {opponent} en TriviaIA. ¿Quién desempata?'**
+  String sharePvpDraw(int mine, int theirs, String opponent);
+
+  /// No description provided for @sharePvpLoss.
+  ///
+  /// In es, this message translates to:
+  /// **'{opponent} me ganó {theirs} a {mine} en TriviaIA. ¡Quiero la revancha!'**
+  String sharePvpLoss(String opponent, int theirs, int mine);
+
+  /// No description provided for @shareTopicHalf.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Voy por la mitad de mi tema «{topic}» en TriviaIA!'**
+  String shareTopicHalf(String topic);
+
+  /// No description provided for @shareTopicComplete.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Completé los {levels} niveles de mi tema «{topic}» en TriviaIA!'**
+  String shareTopicComplete(int levels, String topic);
+
+  /// No description provided for @shareMilestone.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir mi logro'**
+  String get shareMilestone;
+
+  /// No description provided for @aiTopicReminderTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu tema te espera'**
+  String get aiTopicReminderTitle;
+
+  /// No description provided for @aiTopicReminderBody.
+  ///
+  /// In es, this message translates to:
+  /// **'{levels, plural, =1{Te queda 1 nivel de «{topic}».} other{Te quedan {levels} niveles de «{topic}».}}'**
+  String aiTopicReminderBody(int levels, String topic);
+
+  /// No description provided for @aiTopicCompleteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Completaste este tema!'**
+  String get aiTopicCompleteTitle;
+
+  /// No description provided for @aiTopicCompleteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Extiéndelo con 10 niveles nuevos y sigue jugando.'**
+  String get aiTopicCompleteBody;
+
   /// No description provided for @offlineTitle.
   ///
   /// In es, this message translates to:

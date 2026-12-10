@@ -2771,6 +2771,123 @@ class AppLocalizationsEs extends AppLocalizations {
   String get lifeShopBuyOne => '+1 vida';
 
   @override
+  String get dailyGiftTitle => '🎁 Regalo diario';
+
+  @override
+  String get dailyGiftDetail => 'Por conectarte hoy. ¡Vuelve mañana por otro!';
+
+  @override
+  String dailyGiftStreakBonus(int gift, int bonus, int days) {
+    return '$gift por conectarte hoy + $bonus por tu racha de $days días';
+  }
+
+  @override
+  String get levelUpTitle => '¡Subiste de nivel!';
+
+  @override
+  String levelUpLabel(int level) {
+    return 'Nivel $level';
+  }
+
+  @override
+  String get leagueUpTitle => '¡Subiste de liga!';
+
+  @override
+  String leagueUpRank(int rank) {
+    return 'Vas en el puesto $rank de tu liga';
+  }
+
+  @override
+  String get pvpLeagueUpTitle => '¡Subiste de liga en PvP!';
+
+  @override
+  String pvpLeagueUpDetail(int rating) {
+    return '$rating MMR';
+  }
+
+  @override
+  String get rankUpTitle => '¡Subiste en la clasificación!';
+
+  @override
+  String rankUpLabel(int rank) {
+    return 'Puesto $rank';
+  }
+
+  @override
+  String rankUpFrom(int previous) {
+    return 'Estabas en el puesto $previous';
+  }
+
+  @override
+  String get rankUpFirst => 'Tu primer puesto de esta semana';
+
+  @override
+  String get purchaseDoneTitle => '¡Compra realizada!';
+
+  @override
+  String purchaseStarterDetail(int freezes) {
+    return '+$freezes protectores de racha';
+  }
+
+  @override
+  String get purchaseStreakFreezeLabel => '+1 protector de racha';
+
+  @override
+  String get purchaseStreakFreezeDetail => 'Tu racha aguanta un día sin jugar';
+
+  @override
+  String get purchaseThemeDetail => 'Tema desbloqueado';
+
+  @override
+  String sharePvpWin(int mine, int theirs, String opponent) {
+    return '¡Le gané $mine a $theirs a $opponent en TriviaIA! ¿Quién se atreve?';
+  }
+
+  @override
+  String sharePvpDraw(int mine, int theirs, String opponent) {
+    return 'Empaté $mine a $theirs con $opponent en TriviaIA. ¿Quién desempata?';
+  }
+
+  @override
+  String sharePvpLoss(String opponent, int theirs, int mine) {
+    return '$opponent me ganó $theirs a $mine en TriviaIA. ¡Quiero la revancha!';
+  }
+
+  @override
+  String shareTopicHalf(String topic) {
+    return '¡Voy por la mitad de mi tema «$topic» en TriviaIA!';
+  }
+
+  @override
+  String shareTopicComplete(int levels, String topic) {
+    return '¡Completé los $levels niveles de mi tema «$topic» en TriviaIA!';
+  }
+
+  @override
+  String get shareMilestone => 'Compartir mi logro';
+
+  @override
+  String get aiTopicReminderTitle => 'Tu tema te espera';
+
+  @override
+  String aiTopicReminderBody(int levels, String topic) {
+    String _temp0 = intl.Intl.pluralLogic(
+      levels,
+      locale: localeName,
+      other: 'Te quedan $levels niveles de «$topic».',
+      one: 'Te queda 1 nivel de «$topic».',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aiTopicCompleteTitle => '¡Completaste este tema!';
+
+  @override
+  String get aiTopicCompleteBody =>
+      'Extiéndelo con 10 niveles nuevos y sigue jugando.';
+
+  @override
   String get offlineTitle => 'Sin conexión';
 
   @override

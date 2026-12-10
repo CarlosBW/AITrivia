@@ -18,6 +18,7 @@ import '../../services/economy_service.dart';
 import '../../services/function_warmer.dart';
 import '../../services/ai_topic_service.dart';
 import '../../services/answer_reveal.dart';
+import '../../services/progress_celebrations.dart';
 import '../../services/answer_service.dart';
 import '../../services/question_report_service.dart';
 import '../../services/solo_progress_service.dart';
@@ -1709,6 +1710,14 @@ class _LevelPlayScreenState extends State<LevelPlayScreen>
       levelCount: _levelCount,
     );
     final previousXp = (_userTotalXp - _earnedXp).clamp(0, _userTotalXp);
+    final milestone = widget.isAiTopic &&
+            _levelCount != null &&
+            (widget.categoryName ?? '').isNotEmpty
+        ? topicMilestone(
+            levelNumber: widget.levelNumber,
+            levelCount: _levelCount!,
+          )
+        : null;
 
     return Center(
       child: SingleChildScrollView(
@@ -1844,13 +1853,25 @@ class _LevelPlayScreenState extends State<LevelPlayScreen>
               const SizedBox(height: 8),
               ShareResultButton(
                 cardKey: _resultCardKey,
-                message: (widget.categoryName ?? '').isEmpty
-                    ? l10n.shareLevelMessageNoTopic(_correct, total)
-                    : l10n.shareLevelMessage(
-                        _correct,
-                        total,
-                        widget.categoryName!,
-                      ),
+                // Half of a custom topic, or all of it, says so instead of
+                // reading like one more level.
+                prominent: milestone != null,
+                label: milestone == null ? null : l10n.shareMilestone,
+                message: switch (milestone) {
+                  TopicMilestone.halfway =>
+                    l10n.shareTopicHalf(widget.categoryName!),
+                  TopicMilestone.complete => l10n.shareTopicComplete(
+                      _levelCount!,
+                      widget.categoryName!,
+                    ),
+                  null => (widget.categoryName ?? '').isEmpty
+                      ? l10n.shareLevelMessageNoTopic(_correct, total)
+                      : l10n.shareLevelMessage(
+                          _correct,
+                          total,
+                          widget.categoryName!,
+                        ),
+                },
               ),
             ],
             const SizedBox(height: 24),

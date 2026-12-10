@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'filler_rivals.dart';
+
 class WeeklyLeagueService {
   WeeklyLeagueService._();
 
@@ -61,8 +63,11 @@ class WeeklyLeagueService {
   }
 
   /// [uid]'s place in the league they are playing [weekId] in, 1 being
-  /// first, or null before their first game of the week. Two reads and a
-  /// count, whatever the size of the league.
+  /// first, or null before their first game of the week. Two reads and
+  /// two counts, whatever the size of the league.
+  ///
+  /// It is the place the board shows, filler rivals included (see
+  /// filler_rivals.dart); the server ranks for rewards without them.
   Future<int?> myRank({required String uid, required String weekId}) async {
     final leagueId = await weekLeagueId(uid: uid, weekId: weekId);
     if (leagueId == null) return null;
@@ -75,14 +80,22 @@ class WeeklyLeagueService {
     final score = row.data()?['weeklyScore'];
     if (score is! num) return null;
 
-    final ahead = await _db
-        .collection('weekly_leagues')
-        .doc(weekId)
-        .collection(leagueId)
+    final board =
+        _db.collection('weekly_leagues').doc(weekId).collection(leagueId);
+    final ahead = await board
         .where('weeklyScore', isGreaterThan: score)
         .count()
         .get();
-    return (ahead.count ?? 0) + 1;
+    final players = await board.count().get();
+    final fillers = weeklyFillers(
+      weekId: weekId,
+      leagueId: leagueId,
+      now: DateTime.now(),
+      realPlayers: players.count ?? fillerBoardSize,
+    );
+    return (ahead.count ?? 0) +
+        fillersAhead(fillers, 'weeklyScore', score) +
+        1;
   }
 
   Query<Map<String, dynamic>> weeklyLeaderboardQuery({

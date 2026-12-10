@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/daily_challenge_service.dart';
+import '../../services/filler_rivals.dart';
 import '../../services/league_service.dart';
 import '../../widgets/player_avatar_widget.dart';
 import '../../widgets/add_friend_button.dart';
@@ -89,7 +90,20 @@ class _DailyLeaderboardScreenState extends State<DailyLeaderboardScreen> {
             );
           }
 
-          final docs = snap.data!.docs;
+          // A day few have played yet shows filler rivals among the real
+          // players (see filler_rivals.dart).
+          final docs = withFillers(
+            [
+              for (final doc in snap.data!.docs)
+                (id: doc.id, data: doc.data(), filler: false),
+            ],
+            dailyFillers(
+              dateId: DailyChallengeService.instance.todayDateId(),
+              now: DateTime.now(),
+              realPlayers: snap.data!.docs.length,
+            ),
+            'score',
+          );
 
           if (docs.isEmpty) {
             return Center(
@@ -119,7 +133,7 @@ class _DailyLeaderboardScreenState extends State<DailyLeaderboardScreen> {
               const SizedBox(height: 10),
               ...List.generate(docs.length, (index) {
                 final doc = docs[index];
-                final data = doc.data();
+                final data = doc.data;
 
                 final isMe = doc.id == uid;
                 final rank = index + 1;
@@ -147,6 +161,7 @@ class _DailyLeaderboardScreenState extends State<DailyLeaderboardScreen> {
                     streak: streak,
                     league: league,
                     isMe: isMe,
+                    canBefriend: !doc.filler,
                   ),
                 );
               }),
@@ -159,7 +174,7 @@ class _DailyLeaderboardScreenState extends State<DailyLeaderboardScreen> {
 }
 
 class _TopThreePodium extends StatelessWidget {
-  final List<QueryDocumentSnapshot<Map<String, dynamic>>> players;
+  final List<BoardRow> players;
   final String currentUid;
   final LeagueInfo Function(Map<String, dynamic> data) leagueBuilder;
 
@@ -225,7 +240,7 @@ class _TopThreePodium extends StatelessWidget {
 
 class _PodiumPlayer extends StatelessWidget {
   final int rank;
-  final QueryDocumentSnapshot<Map<String, dynamic>> doc;
+  final BoardRow doc;
   final bool isMe;
   final bool large;
   final LeagueInfo Function(Map<String, dynamic> data) leagueBuilder;
@@ -246,7 +261,7 @@ class _PodiumPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = doc.data();
+    final data = doc.data;
     final name =
         (data['username'] ?? data['displayName'] ?? AppLocalizations.of(context).commonPlayerFallback).toString();
     final score = ((data['score'] ?? 0) as num).toInt();
@@ -328,6 +343,9 @@ class _LeaderboardTile extends StatelessWidget {
   final LeagueInfo league;
   final bool isMe;
 
+  /// False for a filler rival: there is nobody to send a request to.
+  final bool canBefriend;
+
   const _LeaderboardTile({
     required this.rank,
     required this.targetUid,
@@ -339,6 +357,7 @@ class _LeaderboardTile extends StatelessWidget {
     required this.streak,
     required this.league,
     required this.isMe,
+    this.canBefriend = true,
   });
 
   IconData _rankIcon() {
@@ -441,7 +460,7 @@ class _LeaderboardTile extends StatelessWidget {
               ),
             ],
           ),
-          if (!isMe) AddFriendButton(targetUid: targetUid),
+          if (!isMe && canBefriend) AddFriendButton(targetUid: targetUid),
         ],
       ),
     );

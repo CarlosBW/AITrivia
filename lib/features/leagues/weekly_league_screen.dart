@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/filler_rivals.dart';
 import '../../services/league_goal.dart';
 import '../../services/league_service.dart';
 import '../../services/season_service.dart';
@@ -262,7 +263,22 @@ class _WeeklyLeagueScreenState extends State<WeeklyLeagueScreen>
                           );
                         }
 
-                        final docs = snap.data?.docs ?? [];
+                        final real = snap.data?.docs ?? [];
+                        // A league still filling up shows filler rivals
+                        // among the real ones (see filler_rivals.dart).
+                        final docs = withFillers(
+                          [
+                            for (final doc in real)
+                              (id: doc.id, data: doc.data(), filler: false),
+                          ],
+                          weeklyFillers(
+                            weekId: weekId,
+                            leagueId: league.id,
+                            now: DateTime.now(),
+                            realPlayers: real.length,
+                          ),
+                          'weeklyScore',
+                        );
 
                         if (docs.isEmpty) {
                           return Center(
@@ -295,11 +311,11 @@ class _WeeklyLeagueScreenState extends State<WeeklyLeagueScreen>
                                 for (final doc in docs)
                                   (
                                     uid: doc.id,
-                                    name: (doc.data()['username'] ??
-                                            doc.data()['displayName'] ??
+                                    name: (doc.data['username'] ??
+                                            doc.data['displayName'] ??
                                             l10n.commonPlayerFallback)
                                         .toString(),
-                                    score: ((doc.data()['weeklyScore'] ?? 0)
+                                    score: ((doc.data['weeklyScore'] ?? 0)
                                             as num)
                                         .toInt(),
                                   ),
@@ -313,7 +329,7 @@ class _WeeklyLeagueScreenState extends State<WeeklyLeagueScreen>
 
                             ...List.generate(docs.length, (index) {
                               final doc = docs[index];
-                              final data = doc.data();
+                              final data = doc.data;
 
                               final isMe = doc.id == uid;
                               final rank = index + 1;
@@ -377,6 +393,7 @@ class _WeeklyLeagueScreenState extends State<WeeklyLeagueScreen>
                                   level: level,
                                   streak: streak,
                                   isMe: isMe,
+                                  canBefriend: !doc.filler,
                                 ),
                               );
                             }),
@@ -795,6 +812,9 @@ class _WeeklyLeagueTile extends StatelessWidget {
   final int streak;
   final bool isMe;
 
+  /// False for a filler rival: there is nobody to send a request to.
+  final bool canBefriend;
+
   const _WeeklyLeagueTile({
     required this.rank,
     required this.targetUid,
@@ -806,6 +826,7 @@ class _WeeklyLeagueTile extends StatelessWidget {
     required this.level,
     required this.streak,
     required this.isMe,
+    this.canBefriend = true,
   });
 
   Color _rankColor() {
@@ -906,7 +927,7 @@ class _WeeklyLeagueTile extends StatelessWidget {
               ),
             ],
           ),
-          if (!isMe) AddFriendButton(targetUid: targetUid),
+          if (!isMe && canBefriend) AddFriendButton(targetUid: targetUid),
         ],
       ),
     );

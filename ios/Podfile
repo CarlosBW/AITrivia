@@ -41,4 +41,18 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
   end
+
+  # Some pods still declare iOS 9 or 13, and the Xcode that Codemagic's
+  # `latest` now gives refuses to archive anything under 15 ("Target
+  # Integrity"). Raised to the app's own minimum; never lowered.
+  raise_target = lambda do |config|
+    current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+    if current.nil? || Gem::Version.new(current) < Gem::Version.new('15.0')
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+    end
+  end
+  installer.pods_project.build_configurations.each(&raise_target)
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each(&raise_target)
+  end
 end
